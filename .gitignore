@@ -1,0 +1,60 @@
+# ---------------------------------------------------------------------------
+# Local config written by setup_wizard.py. Only the example is tracked.
+# conf.env holds absolute paths of this PC; conf.env.bak is its backup.
+# ---------------------------------------------------------------------------
+conf.env*
+!conf.env.example
+*.bak
+.env
+.env.*
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Virtual environment (created by setup_wizard.py; .venv/env from older setups)
+venv/
+.venv/
+env/
+
+# Test cache (pytest)
+.pytest_cache/
+
+# ---------------------------------------------------------------------------
+# Runtime output: daily logs (logs/YYYY-MM-DD.log)
+# ---------------------------------------------------------------------------
+logs/
+*.log
+
+# Windows shortcut made by setup_wizard.py (holds absolute paths of this PC)
+*.lnk
+
+# ---------------------------------------------------------------------------
+# Local audit reports (code-check plugin) and Claude local settings
+# ---------------------------------------------------------------------------
+tests/FINDINGS.md
+tests/LOG.md
+tests/VERIFY.md
+tests/PASSES.md
+.claude/settings.local.json
+CLAUDE.local.md
+
+# ---------------------------------------------------------------------------
+# Editors and IDEs
+# ---------------------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*~
+
+# ---------------------------------------------------------------------------
+# OS junk
+# ---------------------------------------------------------------------------
+Thumbs.db
+desktop.ini
+.DS_Store
+$RECYCLE.BIN/
