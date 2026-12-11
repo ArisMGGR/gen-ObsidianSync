@@ -46,7 +46,6 @@ class SyncError(Exception):
 
 @dataclass
 class Item:
-    key: str
     path: str
     direction: str                 # TO_ARCHIVE, TO_COPY or CONFLICT
     copy_entry: Entry | None       # the file as it is in the copy now
@@ -84,7 +83,6 @@ class Plan:
     items: list[Item]
     copy_scan: dict[str, Entry]
     archive_scan: dict[str, Entry]
-    archive_manifest_existed: bool
     excluder: Excluder
 
     @property
@@ -167,10 +165,10 @@ def make_plan(archive_root: Path, copy_root: Path, role: str, exclude: list[str]
         else:
             direction = CONFLICT
         path = (c or r or a).path
-        items.append(Item(key, path, direction, c, r))
+        items.append(Item(path, direction, c, r))
 
     return Plan(role, copy_root, archive_root, archive_manifest.vault_id,
-                copy_manifest is None, items, copy_now, archive_now, archive_existed, excluder)
+                copy_manifest is None, items, copy_now, archive_now, excluder)
 
 
 # ---------------------------------------------------------------- running
@@ -388,8 +386,9 @@ def find_usb(relative: str, vault_id: str | None, avoid: list[Path] = ()) -> Pat
 
     First choice: a drive with <relative>\\.vaultsync.json for this vault (synced before).
     Otherwise: a drive where the <relative> folder simply exists (new USB, not synced yet),
-    skipping the Windows drive and the drives the archive and live vault are on, so a
-    same-named folder on the PC itself is never mistaken for the USB.
+    skipping the Windows drive and the drives the archive and live vault are on. Removable
+    drives are tried first, so a same-named folder on another internal disk is only used
+    when no removable drive has one (some external hard disks report as fixed disks).
     """
     roots = _drive_letters()
     for root in roots:
@@ -402,7 +401,7 @@ def find_usb(relative: str, vault_id: str | None, avoid: list[Path] = ()) -> Pat
             return candidate
     skip = {_drive_of(Path(os.environ.get("SystemDrive", "C:") + "\\"))}
     skip |= {_drive_of(Path(p)) for p in avoid if p}
-    for root in roots:
+    for root in sorted(roots, key=lambda r: not _is_removable(r)):   # stable: removable first
         if _drive_of(Path(root)) in skip:
             continue
         candidate = Path(root) / relative
@@ -414,9 +413,12 @@ def find_usb(relative: str, vault_id: str | None, avoid: list[Path] = ()) -> Pat
     return None
 
 
+def _is_removable(root: str) -> bool:
+    return ctypes.windll.kernel32.GetDriveTypeW(root) == 2   # DRIVE_REMOVABLE
+
+
 def removable_drives() -> list[str]:
-    kernel32 = ctypes.windll.kernel32
-    return [r for r in _drive_letters() if kernel32.GetDriveTypeW(r) == 2]
+    return [r for r in _drive_letters() if _is_removable(r)]
 
 
 def archive_vault_id(archive_root: Path) -> str | None:

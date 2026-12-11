@@ -5,7 +5,7 @@
 Please **do not** open a public issue for a security problem.
 
 Report it through GitHub's private vulnerability reporting: go to the
-[Security tab](https://github.com/ArisMGGR/Obsidian-Sync/security/advisories/new)
+[Security tab](https://github.com/ArisMGGR/gen-ObsidianSync/security/advisories/new)
 and open a draft advisory. That keeps the report private until a fix is out.
 
 This is a hobby project maintained by one person; expect a reply within a week.

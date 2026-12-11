@@ -18,6 +18,10 @@ A small Windows desktop app that keeps three copies of an Obsidian vault in step
   own. In that case, press **Save Live → Archive** to merge both.
 - **Choose USB folder…**: first time with a USB drive, or a new one.
 
+**Send Archive → USB** and **Update Archive from USB** both sync in both directions: each one
+also brings over any changes waiting on the other side. They differ only in which one is
+enabled for the current state. The preview lists both directions.
+
 Each button first shows a preview of every file that will be added, changed or deleted.
 Nothing is written until you press **Sync**.
 

@@ -366,7 +366,7 @@ def install_service():
     say(f"  Status:   systemctl status {SERVICE_NAME}")
     say(f"  Restart:  sudo systemctl restart {SERVICE_NAME}  (after editing conf.env)")
     say(f"  Logs:     {HERE / 'logs'}")
-    say(f"  Remove:   ./install.sh --uninstall")
+    say(f"  Remove:   python3 setup_wizard.py --uninstall")
 
 
 def uninstall_service():

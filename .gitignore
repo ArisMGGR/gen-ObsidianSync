@@ -13,8 +13,6 @@ conf.env*
 # ---------------------------------------------------------------------------
 __pycache__/
 *.py[cod]
-*$py.class
-*.egg-info/
 
 # Virtual environment (created by setup_wizard.py; .venv/env from older setups)
 venv/

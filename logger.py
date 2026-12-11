@@ -156,13 +156,28 @@ class _StreamToLogger:
         self.level = level
         self.original = original
         self._buffer = ""
+        self._local = threading.local()
 
     def write(self, text):
-        self._buffer += text
-        while "\n" in self._buffer:
-            line, self._buffer = self._buffer.split("\n", 1)
-            if line.strip():
-                self.logger.log(self.level, line.rstrip())
+        if getattr(self._local, "busy", False):
+            # A handler failed while logging and is reporting it here (logging's
+            # handleError writes to sys.stderr): send it to the real stream instead
+            # of logging it again, which would loop until RecursionError.
+            if self.original is not None:
+                try:
+                    self.original.write(text)
+                except (OSError, ValueError):
+                    pass
+            return
+        self._local.busy = True
+        try:
+            self._buffer += text
+            while "\n" in self._buffer:
+                line, self._buffer = self._buffer.split("\n", 1)
+                if line.strip():
+                    self.logger.log(self.level, line.rstrip())
+        finally:
+            self._local.busy = False
 
     def flush(self):
         if self._buffer.strip():

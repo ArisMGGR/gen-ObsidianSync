@@ -15,6 +15,7 @@ import customtkinter as ctk
 import config
 import theme as t
 from logger import LOG_DIR, setup_logging
+from manifest import read_manifest
 from sync_engine import (KEEP_ARCHIVE, KEEP_BOTH, KEEP_COPY, Plan, SyncError,
                          archive_vault_id, find_usb, make_plan, obsidian_running, run_plan,
                          removable_drives, vault_folders)
@@ -485,7 +486,18 @@ class App(ctk.CTk):
         s = self.settings
 
         def job():
-            out = {"live": None, "live_error": None, "usb": None, "usb_error": None, "usb_root": None}
+            out = {"live": None, "live_error": None, "usb": None, "usb_error": None, "usb_root": None,
+                   "archive_error": None}
+            # The archive's own status, so a problem with the live folder doesn't mark it unreadable.
+            if not s.archive.is_dir():
+                out["archive_error"] = f"The archive folder doesn't exist: {s.archive}"
+            else:
+                try:
+                    m = read_manifest(s.archive)
+                    if m and m.role != "archive":
+                        out["archive_error"] = f"{s.archive} is a {m.role} copy, not an archive."
+                except (OSError, ValueError) as exc:
+                    out["archive_error"] = str(exc)
             try:
                 out["live"] = make_plan(s.archive, s.live, "live", s.exclude)
             except (SyncError, OSError) as exc:
@@ -510,9 +522,12 @@ class App(ctk.CTk):
         s = self.settings
         lp, up = self.live_plan, self.usb_plan
 
-        files = sum(1 for e in (lp.archive_scan.values() if lp else []) if not e.is_dir)
-        self.archive_card.set(s.archive_dir, "Ready" if lp else "Can't read",
-                              f"{files} files" if lp else (out["live_error"] or ""), "muted" if lp else "error")
+        if out.get("archive_error"):
+            self.archive_card.set(s.archive_dir, "Can't read", out["archive_error"], "error")
+        else:
+            scanned = lp or up
+            files = sum(1 for e in (scanned.archive_scan.values() if scanned else []) if not e.is_dir)
+            self.archive_card.set(s.archive_dir, "Ready", f"{files} files" if scanned else "", "muted")
 
         if out["live_error"]:
             self.live_card.set(s.live_dir, "Problem", out["live_error"], "error")
@@ -659,11 +674,19 @@ class App(ctk.CTk):
             if plan.role == "usb" and result.archive_changed:
                 # The archive got newer notes from the USB: bring them into live right away,
                 # unless live has its own unsaved work (then Save merges them).
-                live = make_plan(s.archive, s.live, "live", s.exclude)
+                try:
+                    live = make_plan(s.archive, s.live, "live", s.exclude)
+                except (SyncError, OSError) as exc:
+                    # The USB sync is done; report the live problem without losing its result.
+                    result.errors.append(f"Live vault wasn't updated: {exc}")
+                    return result, messages
                 if live.to_copy and not live.to_archive and not live.conflicts and not live.first_sync:
                     r = run_plan(live, self.worker.progress)
                     messages.append(f"Live vault updated with the new notes ({r.copied} copied, {r.deleted} deleted).")
                     result.errors += r.errors
+                elif live.first_sync and not live.copy_scan:
+                    messages.append("The live vault hasn't been created yet. "
+                                    "Press 'Create Live from Archive' to make it.")
                 elif live.items:
                     messages.append("Live has unsaved changes, so it wasn't updated automatically. "
                                     "Press 'Save Live → Archive' to merge.")
